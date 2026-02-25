@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Design Bees ROI Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --yellow: #F6BE3A;
+    --yellow-light: #FEF6DC;
+    --yellow-dark: #D4A017;
+    --black: #1A1A1A;
+    --dark: #2D2D2D;
+    --mid: #555;
+    --light: #F5F5F2;
+    --white: #FFFFFF;
+    --green: #2D5016;
+    --red: #C0392B;
+    --sage: #EEF4EE;
+    --sage-dark: #C5DAC0;
+    --teal: #1A6B6B;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--black);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .bg-wrap { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
+  .bg-wrap svg { width: 100%; height: 100%; opacity: 0.06; }
+
+  .page {
+    position: relative; z-index: 1;
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-start;
+    padding: 0 16px 80px;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    width: 100%; max-width: 720px;
+    padding: 28px 0 0;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .logo { font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 18px; color: var(--yellow); }
+  .logo span { color: rgba(255,255,255,0.35); font-weight: 300; }
+
+  /* ── PROGRESS ── */
+  .progress-wrap { width: 100%; max-width: 720px; margin: 18px 0 0; }
+  .progress-bar { height: 3px; background: rgba(255,255,255,0.08); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--yellow); border-radius: 2px; transition: width 0.5s cubic-bezier(0.4,0,0.2,1); }
+  .progress-label { font-size: 11px; color: rgba(255,255,255,0.3); margin-top: 6px; text-align: right; }
+
+  /* ── CARD ── */
+  .card {
+    width: 100%; max-width: 720px;
+    background: var(--white); border-radius: 20px;
+    padding: 44px 48px; margin-top: 22px;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(246,190,58,0.12);
+    animation: cardIn 0.35s cubic-bezier(0.4,0,0.2,1);
+  }
+  @keyframes cardIn { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:translateY(0); } }
+
+  /* ── INTRO ── */
+  .intro-badge {
+    display: inline-block; background: var(--yellow-light); color: var(--yellow-dark);
+    font-size: 11px; font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase;
+    padding: 6px 14px; border-radius: 20px; margin-bottom: 20px;
+  }
+  .intro-title {
+    font-family: 'Playfair Display', serif; font-size: clamp(26px, 5vw, 40px);
+    font-weight: 900; color: var(--black); line-height: 1.15; margin-bottom: 16px;
+  }
+  .intro-title em { color: var(--yellow-dark); font-style: normal; }
+  .intro-body { font-size: 15px; color: var(--mid); line-height: 1.7; margin-bottom: 12px; }
+  .intro-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 24px 0 32px; }
+  .fact-box { background: var(--light); border-radius: 12px; padding: 16px 14px; text-align: center; }
+  .fact-num { font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 700; color: var(--yellow-dark); line-height: 1; margin-bottom: 6px; }
+  .fact-label { font-size: 11px; color: var(--mid); line-height: 1.4; }
+
+  /* ── STEP ── */
+  .step-label { font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--yellow-dark); margin-bottom: 10px; }
+  .step-q { font-family: 'Playfair Display', serif; font-size: clamp(19px,3vw,25px); font-weight: 700; color: var(--black); line-height: 1.3; margin-bottom: 8px; }
+  .step-hint { font-size: 13px; color: var(--mid); margin-bottom: 26px; line-height: 1.5; }
+  .sub-q { font-family: 'Playfair Display', serif; font-size: 17px; font-weight: 700; color: var(--black); margin: 28px 0 6px; }
+
+  /* ── CHOICE BUTTONS ── */
+  .choices { display: grid; gap: 11px; margin-bottom: 28px; }
+  .choices.two-col { grid-template-columns: 1fr 1fr; }
+  .choice-btn {
+    background: var(--light); border: 2px solid transparent; border-radius: 14px;
+    padding: 18px 20px; cursor: pointer; transition: all 0.18s;
+    text-align: left; display: flex; align-items: flex-start; gap: 14px;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .choice-btn:hover { border-color: var(--yellow); background: var(--yellow-light); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(246,190,58,0.18); }
+  .choice-btn.selected { border-color: var(--yellow-dark); background: var(--yellow-light); }
+  .choice-icon { font-size: 24px; flex-shrink: 0; margin-top: 2px; }
+  .choice-text strong { display: block; font-size: 15px; font-weight: 600; color: var(--black); margin-bottom: 3px; }
+  .choice-text small { font-size: 12px; color: var(--mid); line-height: 1.4; }
+
+  /* ── NUMBER INPUT ── */
+  .input-group { margin-bottom: 22px; }
+  .input-label { display: block; font-size: 13px; font-weight: 600; color: var(--dark); margin-bottom: 8px; }
+  .input-hint { font-size: 11px; color: var(--mid); margin-bottom: 6px; }
+  .input-wrap { position: relative; }
+  .input-prefix { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 15px; font-weight: 600; color: var(--yellow-dark); pointer-events: none; }
+  .input-suffix { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--mid); pointer-events: none; }
+  input[type="number"] {
+    width: 100%; padding: 14px 52px 14px 36px; border: 2px solid #E8E8E4; border-radius: 12px;
+    font-size: 16px; font-family: 'DM Sans', sans-serif; font-weight: 500;
+    color: var(--black); background: var(--white); outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s; -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+  input[type="number"]:focus { border-color: var(--yellow); box-shadow: 0 0 0 4px rgba(246,190,58,0.12); }
+  .input-error { font-size: 12px; color: var(--red); margin-top: 6px; display: none; }
+  .input-error.show { display: block; }
+
+  /* ── OPTION GRIDS (workload, assets, etc.) ── */
+  .option-grid { display: grid; gap: 10px; margin-bottom: 28px; }
+  .option-grid.two-col { grid-template-columns: 1fr 1fr; }
+  .option-grid.three-col { grid-template-columns: repeat(3, 1fr); }
+  .opt-btn {
+    padding: 15px 14px; border: 2px solid #E8E8E4; border-radius: 12px;
+    background: var(--white); cursor: pointer; transition: all 0.18s;
+    font-family: 'DM Sans', sans-serif; text-align: center;
+  }
+  .opt-btn:hover { border-color: var(--yellow); background: var(--yellow-light); }
+  .opt-btn.selected { border-color: var(--yellow-dark); background: var(--yellow-light); }
+  .opt-main { font-size: 14px; font-weight: 600; color: var(--black); }
+  .opt-sub { font-size: 11px; color: var(--mid); margin-top: 3px; line-height: 1.35; }
+
+  /* ── YES/NO TOGGLE ── */
+  .yn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 28px; }
+  .yn-btn {
+    padding: 16px; border: 2px solid #E8E8E4; border-radius: 12px;
+    background: var(--white); cursor: pointer; transition: all 0.18s;
+    font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600;
+    color: var(--dark); text-align: center;
+  }
+  .yn-btn:hover { border-color: var(--yellow); background: var(--yellow-light); }
+  .yn-btn.selected { border-color: var(--yellow-dark); background: var(--yellow-light); }
+
+  /* ── CHECKBOX OPTIONS ── */
+  .checkbox-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 28px; }
+  .check-opt {
+    display: flex; align-items: center; gap: 10px; padding: 13px 15px;
+    border: 2px solid #E8E8E4; border-radius: 12px; cursor: pointer;
+    transition: all 0.18s; font-size: 13px; font-weight: 500; color: var(--dark);
+  }
+  .check-opt:hover { border-color: var(--yellow); background: var(--yellow-light); }
+  .check-opt.selected { border-color: var(--yellow-dark); background: var(--yellow-light); }
+  .check-box {
+    width: 18px; height: 18px; border: 2px solid #ccc; border-radius: 5px;
+    flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    transition: all 0.18s; font-size: 11px; color: transparent;
+  }
+  .check-opt.selected .check-box { background: var(--yellow-dark); border-color: var(--yellow-dark); color: white; }
+
+  /* ── CONDITIONAL FIELD ── */
+  .conditional-field { overflow: hidden; transition: max-height 0.3s ease, opacity 0.3s ease; max-height: 0; opacity: 0; }
+  .conditional-field.show { max-height: 200px; opacity: 1; }
+
+  /* ── DIVIDER ── */
+  .divider { border: none; border-top: 1px solid #EBEBEB; margin: 24px 0; }
+
+  /* ── BUTTONS ── */
+  .btn-primary {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    background: var(--yellow); color: var(--black); font-family: 'DM Sans', sans-serif;
+    font-size: 15px; font-weight: 600; padding: 16px 36px; border-radius: 50px;
+    border: none; cursor: pointer; transition: all 0.2s; text-decoration: none;
+  }
+  .btn-primary:hover { background: var(--yellow-dark); transform: translateY(-1px); box-shadow: 0 8px 24px rgba(246,190,58,0.35); }
+  .btn-primary.full { width: 100%; }
+  .btn-back {
+    background: none; border: none; color: var(--mid); font-family: 'DM Sans', sans-serif;
+    font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px;
+    margin-bottom: 20px; padding: 0; transition: color 0.2s;
+  }
+  .btn-back:hover { color: var(--black); }
+  .btn-row { display: flex; justify-content: flex-end; margin-top: 8px; }
+
+  /* ── RESULTS ── */
+  .results-hero { text-align: center; padding: 4px 0 26px; border-bottom: 1px solid #E8E8E4; margin-bottom: 26px; }
+  .results-badge { display: inline-block; background: var(--sage); color: var(--green); font-size: 11px; font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase; padding: 6px 14px; border-radius: 20px; margin-bottom: 16px; }
+  .results-title { font-family: 'Playfair Display', serif; font-size: clamp(22px,4vw,32px); font-weight: 900; color: var(--black); line-height: 1.2; margin-bottom: 8px; }
+  .results-sub { font-size: 13px; color: var(--mid); line-height: 1.5; }
+
+  .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; margin-bottom: 22px; }
+  .result-card { border-radius: 14px; padding: 20px 18px; text-align: center; }
+  .result-card.current { background: #FDF0EF; border: 1.5px solid #EDCFCC; }
+  .result-card.recommended { background: var(--sage); border: 1.5px solid var(--sage-dark); }
+  .result-card.saving { background: var(--yellow-light); border: 1.5px solid var(--yellow); grid-column: 1 / -1; }
+  .result-card.time { background: var(--light); border: 1.5px solid #E0E0DC; }
+  .result-card.time.hero { background: var(--sage); border: 1.5px solid var(--sage-dark); grid-column: 1 / -1; }
+  .result-card.time.hero .rc-label { color: var(--green); }
+  .result-card.time.hero .rc-value { font-size: 52px; color: var(--green); }
+  .result-card.time.hero .rc-detail { font-size: 13px; color: var(--mid); }
+  .result-card.saving.secondary { grid-column: auto; }
+  .result-card.current.secondary { background: var(--light); border: 1.5px solid #E0E0DC; }
+  .result-card.current.secondary .rc-label { color: var(--mid); }
+  .result-card.current.secondary .rc-value { color: var(--dark); font-size: 22px; }
+
+  .rc-label { font-size: 10px; font-weight: 600; letter-spacing: 1.3px; text-transform: uppercase; margin-bottom: 8px; }
+  .current .rc-label { color: var(--red); }
+  .recommended .rc-label { color: var(--green); }
+  .saving .rc-label { color: var(--yellow-dark); }
+  .time .rc-label { color: var(--mid); }
+
+  .rc-value { font-family: 'Playfair Display', serif; font-weight: 700; line-height: 1; margin-bottom: 5px; }
+  .current .rc-value { font-size: 30px; color: var(--red); }
+  .recommended .rc-value { font-size: 22px; color: var(--green); }
+  .saving .rc-value { font-size: 34px; color: var(--yellow-dark); }
+  .time .rc-value { font-size: 26px; color: var(--dark); }
+
+  .rc-detail { font-size: 12px; color: var(--mid); line-height: 1.4; }
+  .rc-annual { font-size: 13px; color: var(--dark); font-weight: 500; margin-top: 4px; }
+
+  .tier-badge { display: inline-block; background: var(--yellow); color: var(--black); font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 20px; margin-top: 8px; }
+
+  /* ── BRIEFING NOTE ── */
+  .briefing-note {
+    background: #FFF8E6; border: 1.5px solid #F6D875; border-radius: 12px;
+    padding: 14px 18px; margin-bottom: 18px;
+    font-size: 13px; color: var(--dark); line-height: 1.55;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .briefing-note .note-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+  /* ── BREAKDOWN ── */
+  .breakdown { background: var(--light); border-radius: 14px; padding: 20px 22px; margin-bottom: 22px; }
+  .breakdown-title { font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--mid); margin-bottom: 14px; }
+  .breakdown-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid #E8E8E4;
+    font-size: 13px;
+  }
+  .breakdown-row:last-child { border-bottom: none; }
+  .breakdown-row.total { font-weight: 700; color: var(--dark); border-top: 1.5px solid #D0D0CC; margin-top: 4px; padding-top: 12px; border-bottom: none; }
+  .breakdown-row.db-row { color: var(--green); font-weight: 600; }
+  .breakdown-row span:first-child { color: var(--mid); }
+  .breakdown-row.total span, .breakdown-row.db-row span { color: inherit; }
+
+  /* ── CASE STUDY ── */
+  .case-study {
+    border-radius: 14px; overflow: hidden; margin-bottom: 22px;
+    border: 1.5px solid #E8E8E4;
+  }
+  .cs-header {
+    background: var(--black); padding: 14px 22px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .cs-label { font-size: 10px; font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase; color: var(--yellow); }
+  .cs-name { font-size: 14px; font-weight: 600; color: var(--white); }
+  .cs-body { padding: 18px 22px; background: var(--white); }
+  .cs-quote { font-size: 13px; color: var(--dark); font-style: italic; line-height: 1.6; margin-bottom: 14px; border-left: 3px solid var(--yellow); padding-left: 14px; }
+  .cs-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .cs-stat { text-align: center; background: var(--light); border-radius: 10px; padding: 12px 8px; }
+  .cs-stat-val { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 700; color: var(--yellow-dark); margin-bottom: 3px; }
+  .cs-stat-label { font-size: 10px; color: var(--mid); line-height: 1.3; }
+
+  /* ── CTA ── */
+  .cta-section { text-align: center; padding: 28px; background: var(--black); border-radius: 16px; margin-bottom: 16px; }
+  .cta-section h3 { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--white); margin-bottom: 8px; }
+  .cta-section p { font-size: 13px; color: rgba(255,255,255,0.5); margin-bottom: 20px; line-height: 1.6; }
+  .cta-url { display: block; font-size: 11px; color: rgba(255,255,255,0.25); margin-top: 12px; }
+  .restart-btn {
+    background: none; border: 1.5px solid #E8E8E4; border-radius: 50px;
+    padding: 12px 24px; font-family: 'DM Sans', sans-serif; font-size: 13px;
+    color: var(--mid); cursor: pointer; transition: all 0.2s;
+    display: block; width: 100%; text-align: center; margin-top: 12px;
+  }
+  .restart-btn:hover { border-color: var(--dark); color: var(--dark); }
+
+  /* ── SCREEN MANAGEMENT ── */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  @media (max-width: 560px) {
+    .card { padding: 28px 20px; }
+    .choices.two-col, .option-grid.two-col, .option-grid.three-col,
+    .checkbox-grid, .results-grid, .yn-grid, .cs-stats { grid-template-columns: 1fr; }
+    .result-card.saving { grid-column: auto; }
+    .intro-facts { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-wrap">
+  <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <pattern id="hex" x="0" y="0" width="60" height="104" patternUnits="userSpaceOnUse">
+        <polygon points="30,2 58,17 58,47 30,62 2,47 2,17" fill="none" stroke="#F6BE3A" stroke-width="1.2"/>
+        <polygon points="30,54 58,69 58,99 30,114 2,99 2,69" fill="none" stroke="#F6BE3A" stroke-width="1.2"/>
+        <polygon points="60,28 88,43 88,73 60,88 32,73 32,43" fill="none" stroke="#F6BE3A" stroke-width="1.2"/>
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#hex)"/>
+  </svg>
+</div>
+
+<div class="page">
+  <div class="header">
+    <div class="logo">design<span>bees.</span></div>
+    <div style="font-size:12px;color:rgba(255,255,255,0.3);">ROI Calculator</div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div class="progress-label" id="progressLabel"></div>
+  </div>
+
+  <div class="card" id="mainCard">
+
+    <!-- ══ SCREEN 0: INTRO ══ -->
+    <div class="screen active" id="s0">
+      <div class="intro-badge">🐝 Free 2-Minute Calculator</div>
+      <h1 class="intro-title">Find out what your current design setup is <em>really</em> costing you</h1>
+      <p class="intro-body">Answer a few questions about how you currently handle design and we'll calculate your true monthly cost — including the hidden time, delays, and bottlenecks most businesses never add up.</p>
+      <div class="intro-facts">
+        <div class="fact-box"><div class="fact-num">~2 min</div><div class="fact-label">to complete</div></div>
+        <div class="fact-box"><div class="fact-num">$0</div><div class="fact-label">to try Design Bees free for 10 days</div></div>
+        <div class="fact-box"><div class="fact-num">4–10×</div><div class="fact-label">typical cost multiple vs. subscription</div></div>
+      </div>
+      <button class="btn-primary full" onclick="goTo(1)">Start Calculator →</button>
+    </div>
+
+    <!-- ══ SCREEN 1: DESIGN SOLUTION ══ -->
+    <div class="screen" id="s1">
+      <button class="btn-back" onclick="goTo(0)">← Back</button>
+      <div class="step-label">Step 1 of 5</div>
+      <div class="step-q">What's your current design solution?</div>
+      <div class="step-hint">Select the option that best describes how you currently get design work done.</div>
+      <div class="choices" id="solutionChoices">
+        <div class="choice-btn" onclick="selectSolution('inhouse', this)">
+          <div class="choice-icon">👤</div>
+          <div class="choice-text">
+            <strong>In-house Designer</strong>
+            <small>You employ a full-time or part-time designer on salary</small>
+          </div>
+        </div>
+        <div class="choice-btn" onclick="selectSolution('freelancer', this)">
+          <div class="choice-icon">🎨</div>
+          <div class="choice-text">
+            <strong>Freelancer / Agency</strong>
+            <small>You hire freelancers or an agency on a project basis</small>
+          </div>
+        </div>
+        <div class="choice-btn" onclick="selectSolution('diy', this)">
+          <div class="choice-icon">💻</div>
+          <div class="choice-text">
+            <strong>Do It Yourself</strong>
+            <small>You or your team create design work in Canva, etc.</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ SCREEN 2A: IN-HOUSE ══ -->
+    <div class="screen" id="s2a">
+      <button class="btn-back" onclick="goTo(1)">← Back</button>
+      <div class="step-label">Step 2 of 5 — In-house Designer</div>
+      <div class="step-q">Tell us about your in-house designer</div>
+      <div class="step-hint">We'll calculate the true monthly cost including salary, overhead, and the time you spend managing them.</div>
+
+      <div class="input-group">
+        <label class="input-label">Monthly salary — inc. super ($AUD)</label>
+        <div class="input-wrap">
+          <span class="input-prefix">$</span>
+          <input type="number" id="ih_salary" placeholder="e.g. 7500" min="0">
+        </div>
+        <div class="input-error" id="err_ih_salary">Please enter a monthly salary</div>
+      </div>
+      <div class="input-group">
+        <label class="input-label">How many hours per week do YOU spend managing briefs, reviewing work, or giving feedback?</label>
+        <div class="input-wrap">
+          <input type="number" id="ih_mgmt" placeholder="e.g. 4" min="0" style="padding-left:16px">
+          <span class="input-suffix">hrs/week</span>
+        </div>
+        <div class="input-error" id="err_ih_mgmt">Please enter management hours</div>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Your estimated hourly rate (to value your management time)</label>
+        <div class="input-wrap">
+          <span class="input-prefix">$</span>
+          <input type="number" id="ih_rate" placeholder="e.g. 100" min="0">
+        </div>
+        <div class="input-error" id="err_ih_rate">Please enter your hourly rate</div>
+      </div>
+      <div class="btn-row"><button class="btn-primary" onclick="validateAndNext('2a', 3)">Next →</button></div>
+    </div>
+
+    <!-- ══ SCREEN 2B: FREELANCER ══ -->
+    <div class="screen" id="s2b">
+      <button class="btn-back" onclick="goTo(1)">← Back</button>
+      <div class="step-label">Step 2 of 5 — Freelancer / Agency</div>
+      <div class="step-q">Tell us about your freelancer spend</div>
+      <div class="step-hint">We'll map the full cost including fees, revision cycles, and the time you spend managing work.</div>
+
+      <div class="input-group">
+        <label class="input-label">Average spend per freelancer project ($AUD)</label>
+        <div class="input-wrap">
+          <span class="input-prefix">$</span>
+          <input type="number" id="fl_spend" placeholder="e.g. 500" min="0">
+        </div>
+        <div class="input-error" id="err_fl_spend">Please enter average project spend</div>
+      </div>
+      <div class="input-group">
+        <label class="input-label">How many freelancer projects do you run per month?</label>
+        <div class="input-wrap">
+          <input type="number" id="fl_projects" placeholder="e.g. 4" min="0" style="padding-left:16px">
+          <span class="input-suffix">projects/mo</span>
+        </div>
+        <div class="input-error" id="err_fl_projects">Please enter number of projects</div>
+      </div>
+      <div class="input-group">
+        <label class="input-label">How many revision rounds do you typically go through per project?</label>
+        <div class="step-hint" style="margin-bottom:10px;">Rebriefing and back-and-forth is one of the biggest hidden costs of freelancers.</div>
+      </div>
+      <div class="option-grid two-col" id="revisionBtns">
+        <button class="opt-btn" onclick="selectOpt('revisions','1-2',this)">
+          <div class="opt-main">1–2 rounds</div><div class="opt-sub">Usually gets there quickly</div>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('revisions','3-4',this)">
+          <div class="opt-main">3–4 rounds</div><div class="opt-sub">Some back-and-forth</div>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('revisions','5+',this)">
+          <div class="opt-main">5+ rounds</div><div class="opt-sub">Significant rework needed</div>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('revisions','varies',this)">
+          <div class="opt-main">Varies a lot</div><div class="opt-sub">Depends on the freelancer</div>
+        </button>
+      </div>
+      <div class="input-group">
+        <label class="input-label">How many hours per week do you spend briefing, managing, or chasing freelancers?</label>
+        <div class="input-wrap">
+          <input type="number" id="fl_mgmt" placeholder="e.g. 4" min="0" style="padding-left:16px">
+          <span class="input-suffix">hrs/week</span>
+        </div>
+        <div class="input-error" id="err_fl_mgmt">Please enter management hours</div>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Your estimated hourly rate (to value your time)</label>
+        <div class="input-wrap">
+          <span class="input-prefix">$</span>
+          <input type="number" id="fl_rate" placeholder="e.g. 100" min="0">
+        </div>
+        <div class="input-error" id="err_fl_rate">Please enter your hourly rate</div>
+      </div>
+      <div class="btn-row"><button class="btn-primary" onclick="validateAndNext('2b', 3)">Next →</button></div>
+    </div>
+
+    <!-- ══ SCREEN 2C: DIY ══ -->
+    <div class="screen" id="s2c">
+      <button class="btn-back" onclick="goTo(1)">← Back</button>
+      <div class="step-label">Step 2 of 5 — Do It Yourself</div>
+      <div class="step-q">Tell us about your DIY design time</div>
+      <div class="step-hint">Your time has real dollar value. We'll calculate exactly what doing design yourself is costing the business.</div>
+
+      <div class="input-group">
+        <label class="input-label">How many hours per week do you spend on design tasks?</label>
+        <div class="input-wrap">
+          <input type="number" id="diy_hours" placeholder="e.g. 6" min="0" style="padding-left:16px">
+          <span class="input-suffix">hrs/week</span>
+        </div>
+        <div class="input-error" id="err_diy_hours">Please enter hours per week</div>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Your estimated hourly rate (what your time is worth)</label>
+        <div class="input-hint">If you're a founder, use your effective hourly rate or what you'd pay someone to do your actual job.</div>
+        <div class="input-wrap">
+          <span class="input-prefix">$</span>
+          <input type="number" id="diy_rate" placeholder="e.g. 100" min="0">
+        </div>
+        <div class="input-error" id="err_diy_rate">Please enter your hourly rate</div>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Monthly spend on design tools (Canva Pro, Adobe, stock images etc.)</label>
+        <div class="input-wrap">
+          <span class="input-prefix">$</span>
+          <input type="number" id="diy_tools" placeholder="e.g. 50" min="0">
+        </div>
+      </div>
+      <div class="btn-row"><button class="btn-primary" onclick="validateAndNext('2c', 3)">Next →</button></div>
+    </div>
+
+    <!-- ══ SCREEN 3: WORKLOAD + ASSETS + TYPES ══ -->
+    <div class="screen" id="s3">
+      <button class="btn-back" onclick="backFromS3()">← Back</button>
+      <div class="step-label">Step 3 of 5</div>
+      <div class="step-q">Your workload and design needs</div>
+      <div class="step-hint">This helps us recommend the right plan and calculate bottleneck costs accurately.</div>
+
+      <div class="sub-q">How would you describe your design workload?</div>
+      <div class="step-hint">How backed up do things get?</div>
+      <div class="option-grid two-col" id="workloadBtns">
+        <button class="opt-btn" onclick="selectOpt('workload','minimal',this)">
+          <div class="opt-main">Minimal</div><div class="opt-sub">Occasional requests, rarely urgent</div>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('workload','manageable',this)">
+          <div class="opt-main">Manageable</div><div class="opt-sub">Regular requests, some pressure</div>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('workload','heavy',this)">
+          <div class="opt-main">Heavy</div><div class="opt-sub">Frequent requests, backlog building</div>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('workload','overwhelming',this)">
+          <div class="opt-main">Overwhelming</div><div class="opt-sub">Constant demand, always behind</div>
+        </button>
+      </div>
+
+      <hr class="divider">
+
+      <div class="sub-q">How many design assets do you need per month?</div>
+      <div class="step-hint">Across all types — social posts, presentations, ads, brochures, etc.</div>
+      <div class="option-grid two-col" id="assetsBtns">
+        <button class="opt-btn" onclick="selectOpt('assets','1-10',this)">
+          <div class="opt-main">1–10 assets</div><div class="opt-sub">Occasional, low volume</div>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('assets','10-25',this)">
+          <div class="opt-main">10–25 assets</div><div class="opt-sub">Regular cadence</div>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('assets','25-50',this)">
+          <div class="opt-main">25–50 assets</div><div class="opt-sub">High volume, active marketing</div>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('assets','50+',this)">
+          <div class="opt-main">50+ assets</div><div class="opt-sub">Very high volume / multiple campaigns</div>
+        </button>
+      </div>
+
+      <hr class="divider">
+
+      <div class="sub-q">What types of design do you need most?</div>
+      <div class="step-hint" style="margin-bottom:14px;">Select all that apply</div>
+      <div class="checkbox-grid" id="designTypes">
+        <div class="check-opt" onclick="toggleCheck(this)"><div class="check-box">✓</div>Social Media Graphics</div>
+        <div class="check-opt" onclick="toggleCheck(this)"><div class="check-box">✓</div>Branding / Identity</div>
+        <div class="check-opt" onclick="toggleCheck(this)"><div class="check-box">✓</div>Presentations / Decks</div>
+        <div class="check-opt" onclick="toggleCheck(this)"><div class="check-box">✓</div>Advertising Creatives</div>
+        <div class="check-opt" onclick="toggleCheck(this)"><div class="check-box">✓</div>Website Assets</div>
+        <div class="check-opt" onclick="toggleCheck(this)"><div class="check-box">✓</div>Print Materials</div>
+        <div class="check-opt" onclick="toggleCheck(this)"><div class="check-box">✓</div>Video / Motion Graphics</div>
+        <div class="check-opt" onclick="toggleCheck(this)"><div class="check-box">✓</div>Illustrations</div>
+      </div>
+
+      <div class="btn-row"><button class="btn-primary" onclick="validateAndNext('3', 4)">Next →</button></div>
+    </div>
+
+    <!-- ══ SCREEN 4: CAMPAIGNS + BRAND + INDUSTRY ══ -->
+    <div class="screen" id="s4">
+      <button class="btn-back" onclick="goTo(3)">← Back</button>
+      <div class="step-label">Step 4 of 5</div>
+      <div class="step-q">A few final questions</div>
+      <div class="step-hint">These significantly affect your true cost — most businesses overlook them entirely.</div>
+
+      <div class="sub-q">In the last 3 months, has a campaign, launch or promotion gone out late — or not at all — because design wasn't ready in time?</div>
+      <div class="step-hint">Think: a social campaign that launched 2 weeks late, a product launch that slipped, or an email that never went out. Design bottlenecks are one of the most common (and least visible) revenue leaks.</div>
+      <div class="yn-grid" id="delayCampaignBtns">
+        <button class="yn-btn" onclick="selectOpt('delayCampaign','yes',this); showDelayField(true)">Yes</button>
+        <button class="yn-btn" onclick="selectOpt('delayCampaign','no',this); showDelayField(false)">No / Not sure</button>
+      </div>
+      <div class="conditional-field" id="campaignValueField">
+        <div class="input-group">
+          <label class="input-label">Roughly what was that campaign worth to your business? ($AUD)</label>
+          <div class="input-hint">Think leads, pipeline or revenue. Even a rough guess is fine — e.g. if a campaign typically generates $10k in pipeline, enter $10,000.</div>
+          <div class="input-wrap">
+            <span class="input-prefix">$</span>
+            <input type="number" id="campaign_value" placeholder="e.g. 5000" min="0">
+          </div>
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <div class="sub-q">Do you manage more than one brand?</div>
+      <div class="step-hint">e.g. a parent company and a sub-brand, multiple client brands, or franchise locations.</div>
+      <div class="yn-grid" id="multiBrandBtns">
+        <button class="yn-btn" onclick="selectOpt('multiBrand','yes',this)">Yes</button>
+        <button class="yn-btn" onclick="selectOpt('multiBrand','no',this)">No, just one brand</button>
+      </div>
+
+      <hr class="divider">
+
+      <div class="sub-q">What industry are you in?</div>
+      <div class="step-hint" style="margin-bottom:14px;">We'll show you a real Design Bees client case study from your industry on the results page.</div>
+      <div class="option-grid two-col" id="industryBtns">
+        <button class="opt-btn" onclick="selectOpt('industry','it-services',this)">
+          <div class="opt-main">IT / Tech Services</div>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('industry','saas',this)">
+          <div class="opt-main">SaaS / Software</div>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('industry','cybersecurity',this)">
+          <div class="opt-main">Cybersecurity / Security</div>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('industry','professional-services',this)">
+          <div class="opt-main">Professional Services</div>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('industry','marketing',this)">
+          <div class="opt-main">Marketing / Agency</div>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('industry','other',this)">
+          <div class="opt-main">Other</div>
+        </button>
+      </div>
+
+      <div class="btn-row"><button class="btn-primary" onclick="validateAndNext('4', 5)">Calculate My Savings →</button></div>
+    </div>
+
+    <!-- ══ SCREEN 5: RESULTS ══ -->
+    <div class="screen" id="s5">
+      <div class="results-hero">
+        <div class="results-badge">✅ Your Results</div>
+        <div class="results-title" id="resultsTitle">Here's what your design setup is really costing you</div>
+        <div class="results-sub" id="resultsSub">Based on the details you provided</div>
+      </div>
+
+      <div class="results-grid" id="resultsGrid">
+        <div class="result-card current" id="card_current">
+          <div class="rc-label" id="card_current_label">Current Monthly Cost</div>
+          <div class="rc-value" id="r_current">—</div>
+          <div class="rc-detail" id="r_current_detail">Your current setup</div>
+        </div>
+        <div class="result-card recommended" id="card_recommended">
+          <div class="rc-label">Recommended Plan</div>
+          <div class="rc-value" id="r_tier_price">—</div>
+          <div class="rc-detail" id="r_tier_name">Design Bees</div>
+          <div class="tier-badge" id="r_tier_badge">—</div>
+        </div>
+        <div class="result-card saving" id="card_saving">
+          <div class="rc-label" id="card_saving_label">💰 Estimated Monthly Saving</div>
+          <div class="rc-value" id="r_saving">—</div>
+          <div class="rc-annual" id="r_annual"></div>
+          <div class="rc-detail" style="margin-top:5px;" id="r_saving_detail"></div>
+        </div>
+        <div class="result-card time" id="card_time">
+          <div class="rc-label" id="card_time_label">⏱ Hours Reclaimed / Month</div>
+          <div class="rc-value" id="r_hours">—</div>
+          <div class="rc-detail" id="r_hours_detail">back to revenue-generating work</div>
+          <div class="rc-annual" id="r_hours_value" style="display:none;"></div>
+        </div>
+      </div>
+
+      <!-- Briefing transparency note -->
+      <div class="briefing-note" id="briefingNote">
+        <span class="note-icon">💡</span>
+        <span id="briefingNoteText"></span>
+      </div>
+
+      <!-- Cost breakdown -->
+      <div class="breakdown">
+        <div class="breakdown-title">Full Cost Breakdown</div>
+        <div id="breakdownRows"></div>
+      </div>
+
+      <!-- Industry case study -->
+      <div class="case-study" id="caseStudyBox" style="display:none">
+        <div class="cs-header">
+          <div class="cs-label" id="cs-label">Real Client — Similar Industry</div>
+          <div class="cs-name" id="cs-name"></div>
+        </div>
+        <div class="cs-body">
+          <div class="cs-quote" id="cs-quote"></div>
+          <div class="cs-stats" id="cs-stats"></div>
+        </div>
+      </div>
+
+      <div class="cta-section">
+        <h3>Ready to start saving?</h3>
+        <p>Start your free 10-day trial. No contract, no credit card. Brief your first project on day one and see the quality for yourself.</p>
+        <a class="btn-primary" href="https://www.designbees.com.au/10-day-free-trial" target="_blank">Start Free Trial 🐝</a>
+        <span class="cta-url">Questions? Book a free discovery call at designbees.com.au/demo</span>
+      </div>
+
+      <button class="restart-btn" onclick="restart()">← Start over with different numbers</button>
+    </div>
+
+  </div><!-- /card -->
+</div><!-- /page -->
+
+<script>
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+const state = {
+  solution: null,
+  workload: null,
+  assets: null,
+  revisions: null,
+  delayCampaign: null,
+  multiBrand: null,
+  industry: null,
+  // in-house
+  ih_salary: 0, ih_mgmt: 0, ih_rate: 0,
+  // freelancer
+  fl_spend: 0, fl_projects: 0, fl_mgmt: 0, fl_rate: 0,
+  // diy
+  diy_hours: 0, diy_rate: 0, diy_tools: 0,
+  // campaign
+  campaign_value: 0,
+};
+
+// ══════════════════════════════════════════
+// TIERS
+// ══════════════════════════════════════════
+const TIERS = [
+  { name: 'Worker Bee',  price: 545,  desc: '4 hrs/week · 1 brand',             hoursMonth: 17  },
+  { name: 'Buzz Basics', price: 995,  desc: '1.5 hrs/day · 1 brand',            hoursMonth: 33  },
+  { name: 'Honey Comb',  price: 1645, desc: '2.5 hrs/day · 2 brands',           hoursMonth: 54  },
+  { name: 'Nectar Pro',  price: 2645, desc: '3.5 hrs/day · unlimited brands',   hoursMonth: 76  },
+];
+
+// Design Bees briefing overhead — scales with current management time, max 1 hr/wk
+// (DB's templates + platform are far simpler than briefing a freelancer or in-house designer)
+// Rule: 25% of current management hours, floor 0.5 hrs/wk, ceiling 1.0 hr/wk
+function getDBBriefingHrsWeek() {
+  const currentHrs =
+    state.solution === 'inhouse'    ? state.ih_mgmt :
+    state.solution === 'freelancer' ? state.fl_mgmt : state.diy_hours;
+  return Math.max(0.5, currentHrs * 0.25);
+}
+
+// ══════════════════════════════════════════
+// CASE STUDIES
+// ══════════════════════════════════════════
+const CASE_STUDIES = {
+  'it-services':        { label: 'IT / Tech Services', name: 'Real ICT', quote: '"They have exceeded our expectations. The work produced has been of a high calibre, and they have nailed the brief each time."', attr: 'Cassandra, Real ICT', costBefore: 3182, tier: 'Worker Bee', saving: 2637 },
+  'saas':               { label: 'SaaS / Software', name: 'Arcadier', quote: '"Using Design Bees has saved us a huge amount of time. They delivered top graphic design work, on time."', attr: 'Tasha, Arcadier', costBefore: 7650, tier: 'Honey Comb', saving: 6005 },
+  'cybersecurity':      { label: 'Cybersecurity / Security', name: 'Skylight Cybersecurity', quote: '"Super quick, high quality outputs and minimal revisions required. They easily understood the brand and executed very well."', attr: 'Ajita, Skylight Cybersecurity', costBefore: 3980, tier: 'Buzz Basics', saving: 2985 },
+  'professional-services': { label: 'Professional Services', name: 'Real ICT', quote: '"They have exceeded our expectations. The work produced has been of a high calibre, and they have nailed the brief each time."', attr: 'Cassandra, Real ICT', costBefore: 3182, tier: 'Worker Bee', saving: 2637 },
+  'marketing':          { label: 'Marketing / Agency', name: 'Arcadier', quote: '"Using Design Bees has saved us a huge amount of time. They delivered top graphic design work, on time."', attr: 'Tasha, Arcadier', costBefore: 7650, tier: 'Honey Comb', saving: 6005 },
+  'other':              null,
+};
+
+// ══════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════
+const TOTAL_STEPS = 5;
+
+function goTo(n) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('s' + n).classList.add('active');
+  updateProgress(n);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateProgress(n) {
+  const stepMap = { 0:0, 1:1, '2a':2, '2b':2, '2c':2, 3:3, 4:4, 5:5 };
+  const step = stepMap[n] ?? 0;
+  const pct = step === 0 ? 0 : Math.round((step / TOTAL_STEPS) * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = step > 0 && step <= TOTAL_STEPS ? 'Step ' + step + ' of ' + TOTAL_STEPS : '';
+}
+
+function backFromS3() {
+  if (state.solution === 'inhouse') goTo('2a');
+  else if (state.solution === 'freelancer') goTo('2b');
+  else goTo('2c');
+}
+
+function showDelayField(show) {
+  const f = document.getElementById('campaignValueField');
+  f.classList.toggle('show', show);
+  if (!show) { state.campaign_value = 0; const i = document.getElementById('campaign_value'); if(i) i.value = ''; }
+}
+
+// ══════════════════════════════════════════
+// SELECTION HELPERS
+// ══════════════════════════════════════════
+function selectSolution(val, el) {
+  document.querySelectorAll('#solutionChoices .choice-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  state.solution = val;
+  setTimeout(() => {
+    if (val === 'inhouse') goTo('2a');
+    else if (val === 'freelancer') goTo('2b');
+    else goTo('2c');
+  }, 200);
+}
+
+function selectOpt(key, val, el) {
+  const parent = el.closest('.option-grid, .yn-grid');
+  if (parent) parent.querySelectorAll('.opt-btn, .yn-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  state[key] = val;
+}
+
+function toggleCheck(el) { el.classList.toggle('selected'); }
+
+// ══════════════════════════════════════════
+// VALIDATION
+// ══════════════════════════════════════════
+function validateAndNext(screen, next) {
+  let ok = true;
+
+  if (screen === '2a') {
+    ok = req('ih_salary') & req('ih_mgmt') & req('ih_rate');
+    if (ok) {
+      state.ih_salary = +v('ih_salary'); state.ih_mgmt = +v('ih_mgmt'); state.ih_rate = +v('ih_rate');
+    }
+  } else if (screen === '2b') {
+    ok = req('fl_spend') & req('fl_projects') & req('fl_mgmt') & req('fl_rate');
+    if (!state.revisions) { alert('Please select your typical revision rounds.'); return; }
+    if (ok) {
+      state.fl_spend = +v('fl_spend'); state.fl_projects = +v('fl_projects');
+      state.fl_mgmt = +v('fl_mgmt'); state.fl_rate = +v('fl_rate');
+    }
+  } else if (screen === '2c') {
+    ok = req('diy_hours') & req('diy_rate');
+    if (ok) {
+      state.diy_hours = +v('diy_hours'); state.diy_rate = +v('diy_rate');
+      state.diy_tools = +(v('diy_tools') || 0);
+    }
+  } else if (screen === '3') {
+    if (!state.workload) { alert('Please select your workload level.'); return; }
+    if (!state.assets)   { alert('Please select how many assets you need per month.'); return; }
+  } else if (screen === '4') {
+    if (!state.delayCampaign) { alert('Please answer the campaign delay question.'); return; }
+    if (!state.multiBrand)    { alert('Please answer the multi-brand question.'); return; }
+    if (!state.industry)      { alert('Please select your industry.'); return; }
+    if (state.delayCampaign === 'yes') {
+      state.campaign_value = +(v('campaign_value') || 0);
+    }
+  }
+
+  if (ok) {
+    if (next === 5) calculateResults();
+    goTo(next);
+  }
+}
+
+function v(id) { const el = document.getElementById(id); return el ? el.value : ''; }
+
+function req(id) {
+  const el = document.getElementById(id);
+  const err = document.getElementById('err_' + id);
+  const valid = el && el.value && +el.value >= 0;
+  if (!valid) { if(err) err.classList.add('show'); if(el) el.style.borderColor = '#C0392B'; return false; }
+  if(err) err.classList.remove('show'); if(el) el.style.borderColor = ''; return true;
+}
+
+// ══════════════════════════════════════════
+// TIER MATCHING
+// ══════════════════════════════════════════
+function pickTier() {
+  // Signals → each returns a minimum tier index (0–3)
+  const signals = [];
+
+  // 1. Workload
+  const wMap = { minimal: 0, manageable: 1, heavy: 2, overwhelming: 3 };
+  signals.push(wMap[state.workload] ?? 1);
+
+  // 2. Asset volume
+  const aMap = { '1-10': 0, '10-25': 1, '25-50': 2, '50+': 3 };
+  signals.push(aMap[state.assets] ?? 1);
+
+  // 3. Multi-brand forces minimum Honey Comb
+  if (state.multiBrand === 'yes') signals.push(2);
+
+  // 4. Freelancer: heavy revision rounds suggest they need more capacity
+  if (state.solution === 'freelancer') {
+    if (state.revisions === '5+') signals.push(2);
+    if (state.fl_projects >= 7) signals.push(3);
+    else if (state.fl_projects >= 4) signals.push(1);
+  }
+
+  // 5. DIY: hours/week as cross-check
+  if (state.solution === 'diy') {
+    if (state.diy_hours >= 12) signals.push(3);
+    else if (state.diy_hours >= 8) signals.push(2);
+    else if (state.diy_hours >= 4) signals.push(1);
+  }
+
+  // Take the highest signal (most capacity needed)
+  const idx = Math.min(Math.max(...signals), 3);
+  return TIERS[idx];
+}
+
+// ══════════════════════════════════════════
+// CALCULATE
+// ══════════════════════════════════════════
+function calculateResults() {
+  const rows = [];
+  let baseCost = 0;       // hard dollar costs
+  let timeCostValue = 0;  // value of management/design time
+  let grossHoursReclaimed = 0;   // hours freed before subtracting DB briefing
+
+  // ── PATH-SPECIFIC COSTS ──
+  if (state.solution === 'inhouse') {
+    baseCost = state.ih_salary;
+    rows.push({ label: 'Designer monthly salary (inc. super)', val: state.ih_salary });
+
+    const mgmtHrsMonth = state.ih_mgmt * 4.33;
+    timeCostValue = Math.round(mgmtHrsMonth * state.ih_rate);
+    rows.push({ label: `Your management time (${state.ih_mgmt} hrs/wk × $${state.ih_rate}/hr)`, val: timeCostValue });
+    grossHoursReclaimed = Math.round(mgmtHrsMonth);
+
+  } else if (state.solution === 'freelancer') {
+    const projectCost = state.fl_spend * state.fl_projects;
+    baseCost = projectCost;
+    rows.push({ label: `Freelancer fees ($${fmt_num(state.fl_spend)} × ${state.fl_projects} projects)`, val: projectCost });
+
+    // Revision cost: extra time per project based on revision rounds selected
+    const revCostPerProject = { '1-2': 0.75, '3-4': 2.0, '5+': 4.0, 'varies': 2.5 };
+    const revHrsPerProject = revCostPerProject[state.revisions] || 1;
+    const revCost = Math.round(revHrsPerProject * state.fl_projects * state.fl_rate);
+    if (revCost > 0) {
+      rows.push({ label: `Revision & rework time (${state.revisions} rounds × ${state.fl_projects} projects)`, val: revCost });
+      timeCostValue += revCost;
+    }
+
+    const mgmtHrsMonth = state.fl_mgmt * 4.33;
+    const mgmtCost = Math.round(mgmtHrsMonth * state.fl_rate);
+    timeCostValue += mgmtCost;
+    rows.push({ label: `Briefing & management time (${state.fl_mgmt} hrs/wk × $${state.fl_rate}/hr)`, val: mgmtCost });
+    grossHoursReclaimed = Math.round(mgmtHrsMonth + revHrsPerProject * state.fl_projects);
+
+  } else { // DIY
+    const diyHrsMonth = state.diy_hours * 4.33;
+    timeCostValue = Math.round(diyHrsMonth * state.diy_rate);
+    rows.push({ label: `Your design time (${state.diy_hours} hrs/wk × $${state.diy_rate}/hr)`, val: timeCostValue });
+    if (state.diy_tools > 0) {
+      baseCost = state.diy_tools;
+      rows.push({ label: 'Design tools & subscriptions', val: state.diy_tools });
+    }
+    grossHoursReclaimed = Math.round(diyHrsMonth);
+  }
+
+  const subtotal = baseCost + timeCostValue;
+
+  // ── WORKLOAD OPPORTUNITY COST ──
+  const oppMultiplier = { minimal: 0, manageable: 0.08, heavy: 0.18, overwhelming: 0.30 };
+  const oppCost = Math.round(subtotal * (oppMultiplier[state.workload] || 0));
+  if (oppCost > 0) {
+    rows.push({ label: `Bottleneck opportunity cost (${state.workload} workload estimate)`, val: oppCost });
+  }
+
+  // ── CAMPAIGN DELAY COST ──
+  // Campaigns delayed per quarter = ~1. Conservative: 40% of value lost per delay.
+  let campaignDelayCost = 0;
+  if (state.delayCampaign === 'yes' && state.campaign_value > 0) {
+    campaignDelayCost = Math.round((state.campaign_value * 0.40) / 3); // monthly equivalent
+    rows.push({ label: `Campaign delay cost (est. monthly, 1 delay/qtr at 40% value loss)`, val: campaignDelayCost });
+  }
+
+  const totalCurrent = subtotal + oppCost + campaignDelayCost;
+  rows.push({ label: 'TOTAL CURRENT MONTHLY COST', val: totalCurrent, isTotal: true });
+
+  // ── TIER + SAVING ──
+  const tier = pickTier();
+
+  // Design Bees briefing: still needed but much lighter — max 1 hr/wk
+  const dbBriefingHrsWeek = getDBBriefingHrsWeek();
+  const dbBriefingHrsMonth = dbBriefingHrsWeek * 4.33;
+  const userRate = state.solution === 'inhouse' ? state.ih_rate :
+    state.solution === 'freelancer' ? state.fl_rate : state.diy_rate;
+  const dbBriefingCost = Math.round(dbBriefingHrsMonth * userRate);
+  const currentMgmtHrs = state.solution === 'inhouse' ? state.ih_mgmt :
+    state.solution === 'freelancer' ? state.fl_mgmt : state.diy_hours;
+  rows.push({ label: `Design Bees subscription (${tier.name})`, val: tier.price, isDB: true });
+  rows.push({ label: `Your DB briefing overhead (~${dbBriefingHrsWeek.toFixed(1)} hrs/wk — vs. ${currentMgmtHrs} hrs/wk now)`, val: dbBriefingCost, isDB: true });
+
+  const totalWithDB = tier.price + dbBriefingCost;
+  rows.push({ label: 'TOTAL WITH DESIGN BEES', val: totalWithDB, isTotal: true, isDB: true });
+
+  const saving = Math.max(0, totalCurrent - totalWithDB);
+
+  // Hours reclaimed = gross minus DB briefing time
+  const netHoursReclaimed = Math.max(0, grossHoursReclaimed - Math.round(dbBriefingHrsMonth));
+
+  // ── RENDER RESULTS ──
+  document.getElementById('r_current').textContent = fmt(totalCurrent);
+  document.getElementById('r_current_detail').textContent =
+    state.solution === 'inhouse' ? 'Salary + your management time + bottleneck costs' :
+    state.solution === 'freelancer' ? 'Project fees + revisions + management + bottleneck' :
+    'DIY time cost + tools + bottleneck costs';
+
+  document.getElementById('r_tier_price').textContent = fmt(tier.price) + '/mo';
+  document.getElementById('r_tier_name').textContent = tier.desc;
+  document.getElementById('r_tier_badge').textContent = tier.name;
+
+  document.getElementById('r_saving').textContent = saving > 0 ? fmt(saving) : 'Similar total';
+  document.getElementById('r_annual').textContent = saving > 0 ? `${fmt(saving * 12)} estimated annual saving` : '';
+  document.getElementById('r_saving_detail').textContent = saving > 0
+    ? `That's ${fmt(saving * 12)} back in your business every year`
+    : 'Design Bees provides better output at a similar or lower cost';
+
+  document.getElementById('r_hours').textContent = netHoursReclaimed > 0 ? netHoursReclaimed + ' hrs' : '—';
+  document.getElementById('r_hours_detail').textContent = `back to revenue-generating work (after ~${Math.round(dbBriefingHrsMonth)} hrs/mo for DB briefing)`;
+
+  // Headline
+  if (state.solution === 'diy') {
+    const diyHrsMonth = Math.round(state.diy_hours * 4.33);
+    document.getElementById('resultsTitle').textContent =
+      `You're spending ${diyHrsMonth} hrs/month on design. Here's what that's worth.`;
+    document.getElementById('resultsSub').textContent =
+      `Recommended plan: ${tier.name} · ${fmt(tier.price)}/mo · ${tier.desc}`;
+  } else {
+    document.getElementById('resultsTitle').textContent = saving > 500
+      ? `You could save ${fmt(saving)} every month`
+      : `Here's your true design cost breakdown`;
+    document.getElementById('resultsSub').textContent =
+      `Recommended plan: ${tier.name} · ${fmt(tier.price)}/mo · ${tier.desc}`;
+  }
+
+  // Briefing note
+  const currentMgmtHrs2 = state.solution === 'inhouse' ? state.ih_mgmt :
+    state.solution === 'freelancer' ? state.fl_mgmt : state.diy_hours;
+  document.getElementById('briefingNoteText').innerHTML =
+    `<strong>We've accounted for Design Bees briefing time.</strong> You'll spend around ` +
+    `<strong>${dbBriefingHrsWeek.toFixed(1)} hr/week</strong> briefing Design Bees (using their templates and platform) — ` +
+    `compared to <strong>${currentMgmtHrs2} hrs/week</strong> you currently spend managing design. ` +
+    `That's already factored into your saving and hours reclaimed above.`;
+
+  // Breakdown
+  document.getElementById('breakdownRows').innerHTML = rows.map(r => {
+    const cls = r.isTotal ? 'total' : r.isDB ? 'db-row' : '';
+    return `<div class="breakdown-row ${cls}"><span>${r.label}</span><span>${fmt(r.val)}</span></div>`;
+  }).join('');
+
+  // ── DIY: reorder cards to hero hours, demote saving ──
+  const grid = document.getElementById('resultsGrid');
+  const cardTime = document.getElementById('card_time');
+  const cardSaving = document.getElementById('card_saving');
+  const cardCurrent = document.getElementById('card_current');
+
+  if (state.solution === 'diy') {
+    // Move time card to top (first child) as hero
+    grid.insertBefore(cardTime, grid.firstChild);
+    cardTime.classList.add('hero');
+    cardSaving.classList.add('secondary');
+    cardCurrent.classList.add('secondary');
+    // Update labels for DIY context
+    document.getElementById('card_time_label').textContent = '⏱ Hours Reclaimed Every Month';
+    document.getElementById('card_current_label').textContent = 'Current Design Cost';
+    document.getElementById('card_saving_label').textContent = '💰 Estimated Monthly Saving';
+    // Show the dollar value of hours reclaimed inline
+    const hoursValueEl = document.getElementById('r_hours_value');
+    if (netHoursReclaimed > 0) {
+      const hoursVal = Math.round(netHoursReclaimed * state.diy_rate);
+      hoursValueEl.textContent = 'Worth ' + fmt(hoursVal) + '/mo back in your hands';
+      hoursValueEl.style.display = 'block';
+    }
+  } else {
+    // Reset to default order if user restarts
+    grid.appendChild(cardTime);
+    cardTime.classList.remove('hero');
+    cardSaving.classList.remove('secondary');
+    cardCurrent.classList.remove('secondary');
+    document.getElementById('card_time_label').textContent = '⏱ Hours Reclaimed / Month';
+    document.getElementById('card_current_label').textContent = 'Current Monthly Cost';
+    document.getElementById('r_hours_value').style.display = 'none';
+  }
+
+  // Case study
+  const cs = CASE_STUDIES[state.industry];
+  if (cs) {
+    document.getElementById('cs-label').textContent = cs.label + ' — Real Client';
+    document.getElementById('cs-name').textContent = cs.name;
+    document.getElementById('cs-quote').innerHTML = `"${cs.quote}" <strong style="display:block;margin-top:8px;font-style:normal;color:var(--yellow-dark);">— ${cs.attr}</strong>`;
+    document.getElementById('cs-stats').innerHTML = `
+      <div class="cs-stat"><div class="cs-stat-val">${fmt(cs.costBefore)}</div><div class="cs-stat-label">Previous monthly cost</div></div>
+      <div class="cs-stat"><div class="cs-stat-val">${cs.tier}</div><div class="cs-stat-label">Plan selected</div></div>
+      <div class="cs-stat"><div class="cs-stat-val">${fmt(cs.saving)}</div><div class="cs-stat-label">Monthly saving</div></div>
+    `;
+    document.getElementById('caseStudyBox').style.display = 'block';
+  } else {
+    document.getElementById('caseStudyBox').style.display = 'none';
+  }
+}
+
+function fmt(n) { return '$' + Math.round(n).toLocaleString('en-AU'); }
+function fmt_num(n) { return Math.round(n).toLocaleString('en-AU'); }
+
+function restart() {
+  Object.keys(state).forEach(k => { state[k] = typeof state[k] === 'number' ? 0 : null; });
+  document.querySelectorAll('.choice-btn, .opt-btn, .yn-btn, .check-opt').forEach(el => el.classList.remove('selected'));
+  document.querySelectorAll('input[type="number"]').forEach(el => el.value = '');
+  document.getElementById('campaignValueField').classList.remove('show');
+  goTo(0);
+}
+</script>
+</body>
+</html>
